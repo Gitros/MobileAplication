@@ -50,9 +50,9 @@ docker compose up --build
 
 API wystartuje na `http://localhost:8080`, a migracje i dane startowe wgrają się same. Dokumentacja API jest pod `/scalar`.
 
-### Bez Dockera
+### API bez Dockera
 
-Wymagania: .NET 10 SDK, PostgreSQL, Node.js i pnpm, Android Studio (emulator albo telefon).
+Wymagania: .NET 10 SDK i PostgreSQL.
 
 1. **Baza danych:** utwórz bazę i użytkownika zgodnie z connection stringiem w `SolutionOrdersMobile.API/appsettings.json` albo podaj własny:
    ```bash
@@ -63,9 +63,14 @@ Wymagania: .NET 10 SDK, PostgreSQL, Node.js i pnpm, Android Studio (emulator alb
    dotnet run --project SolutionOrdersMobile.API
    ```
    Migracje i dane startowe wgrają się same. Dokumentacja API jest pod `/scalar`.
-3. **Aplikacja mobilna:** ustaw adres API w `SolutionOrdersMobile/src/api/client.ts`, a potem:
-   ```bash
-   cd SolutionOrdersMobile
-   pnpm install
-   pnpm android
-   ```
+### Aplikacja mobilna
+
+Wymagania: Node.js, pnpm i Android Studio (emulator albo telefon).
+
+Ustaw adres API w `SolutionOrdersMobile/src/api/client.ts`, a potem:
+
+```bash
+cd SolutionOrdersMobile
+pnpm install
+pnpm android
+```
