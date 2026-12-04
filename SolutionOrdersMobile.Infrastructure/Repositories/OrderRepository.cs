@@ -19,6 +19,7 @@ public class OrderRepository : GenericRepository<Order>, IOrderRepository
     public async Task<IEnumerable<Order>> GetByCustomerAsync(int customerId) =>
         await _context.Orders
             .Where(o => o.CustomerId == customerId)
+            .Include(o => o.Customer)
             .Include(o => o.ShippingAddress)
             .Include(o => o.OrderItems).ThenInclude(oi => oi.Product)
             .ToListAsync();

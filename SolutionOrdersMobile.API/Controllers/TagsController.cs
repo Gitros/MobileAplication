@@ -1,5 +1,7 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SolutionOrdersMobile.API.Authorization;
 using SolutionOrdersMobile.Application.Features.Tags.Commands;
 using SolutionOrdersMobile.Application.Features.Tags.DTOs;
 using SolutionOrdersMobile.Application.Features.Tags.Queries;
@@ -7,16 +9,19 @@ using SolutionOrdersMobile.Application.Features.Tags.Queries;
 namespace SolutionOrdersMobile.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = Roles.Admin)]
 [Route("api/[controller]")]
 public class TagsController : ControllerBase
 {
     private readonly IMediator _mediator;
     public TagsController(IMediator mediator) => _mediator = mediator;
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> GetAll() =>
         Ok(await _mediator.Send(new GetAllTagsQuery()));
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id) =>
         Ok(await _mediator.Send(new GetTagByIdQuery(id)));

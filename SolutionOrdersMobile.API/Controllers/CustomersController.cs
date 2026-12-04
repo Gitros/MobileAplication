@@ -1,5 +1,7 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SolutionOrdersMobile.API.Authorization;
 using SolutionOrdersMobile.Application.Features.Customers.Commands;
 using SolutionOrdersMobile.Application.Features.Customers.DTOs;
 using SolutionOrdersMobile.Application.Features.Customers.Queries;
@@ -7,12 +9,14 @@ using SolutionOrdersMobile.Application.Features.Customers.Queries;
 namespace SolutionOrdersMobile.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class CustomersController : ControllerBase
 {
     private readonly IMediator _mediator;
     public CustomersController(IMediator mediator) => _mediator = mediator;
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet]
     public async Task<IActionResult> GetAll() =>
         Ok(await _mediator.Send(new GetAllCustomersQuery()));
@@ -21,6 +25,7 @@ public class CustomersController : ControllerBase
     public async Task<IActionResult> GetById(int id) =>
         Ok(await _mediator.Send(new GetCustomerByIdQuery(id)));
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCustomerDto dto)
     {
@@ -35,6 +40,7 @@ public class CustomersController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

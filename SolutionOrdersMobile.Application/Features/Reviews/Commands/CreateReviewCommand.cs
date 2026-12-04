@@ -1,11 +1,16 @@
 using FluentValidation;
 using MediatR;
+using SolutionOrdersMobile.Application.Common.Exceptions;
+using SolutionOrdersMobile.Application.Common.Interfaces;
+using SolutionOrdersMobile.Application.Common.Security;
 using SolutionOrdersMobile.Domain.Entities;
+using SolutionOrdersMobile.Domain.Exceptions;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
 namespace SolutionOrdersMobile.Application.Features.Reviews.Commands;
 
-public record CreateReviewCommand(int Rating, string? Comment, int CustomerId, int ProductId) : IRequest<int>;
+/// <summary>Opinię dodaje zalogowany klient; autor pochodzi z tokena.</summary>
+public record CreateReviewCommand(int Rating, string? Comment, int ProductId) : IRequest<int>;
 
 public class CreateReviewCommandValidator : AbstractValidator<CreateReviewCommand>
 {
@@ -13,7 +18,6 @@ public class CreateReviewCommandValidator : AbstractValidator<CreateReviewComman
     {
         RuleFor(x => x.Rating).InclusiveBetween(1, 5);
         RuleFor(x => x.Comment).MaximumLength(1000).When(x => x.Comment != null);
-        RuleFor(x => x.CustomerId).GreaterThan(0);
         RuleFor(x => x.ProductId).GreaterThan(0);
     }
 }
@@ -21,15 +25,29 @@ public class CreateReviewCommandValidator : AbstractValidator<CreateReviewComman
 public class CreateReviewCommandHandler : IRequestHandler<CreateReviewCommand, int>
 {
     private readonly IUnitOfWork _uow;
-    public CreateReviewCommandHandler(IUnitOfWork uow) => _uow = uow;
+    private readonly ICurrentUserService _currentUser;
+
+    public CreateReviewCommandHandler(IUnitOfWork uow, ICurrentUserService currentUser)
+    {
+        _uow = uow;
+        _currentUser = currentUser;
+    }
 
     public async Task<int> Handle(CreateReviewCommand request, CancellationToken cancellationToken)
     {
+        var customerId = _currentUser.GetRequiredCustomerId();
+
+        _ = await _uow.Products.GetByIdAsync(request.ProductId)
+            ?? throw new NotFoundException(nameof(Product), request.ProductId);
+
+        if (await _uow.Reviews.ExistsAsync(customerId, request.ProductId, cancellationToken))
+            throw new DomainConflictException("You have already reviewed this product. Edit your existing review instead.");
+
         var review = new Review
         {
             Rating = request.Rating,
             Comment = request.Comment,
-            CustomerId = request.CustomerId,
+            CustomerId = customerId,
             ProductId = request.ProductId,
             CreatedAt = DateTime.UtcNow
         };

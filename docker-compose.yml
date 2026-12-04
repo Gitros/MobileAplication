@@ -24,6 +24,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=SupplementStore;Username=${DB_USER};Password=${DB_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env (see .env.example)}
+      AdminAccount__Email: ${ADMIN_EMAIL:-}
+      AdminAccount__Password: ${ADMIN_PASSWORD:-}
     ports:
       - "8080:8080"
     depends_on:

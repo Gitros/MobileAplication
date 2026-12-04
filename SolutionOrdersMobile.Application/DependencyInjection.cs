@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,9 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddAutoMapper(cfg => cfg.AddMaps(typeof(MappingProfile).Assembly));
+
+        // Komunikaty walidacji po angielsku, spójnie z resztą API, niezależnie od kultury serwera.
+        ValidatorOptions.Global.LanguageManager.Culture = CultureInfo.InvariantCulture;
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 

@@ -1,19 +1,22 @@
 using FluentValidation;
 using MediatR;
 using SolutionOrdersMobile.Application.Common.Exceptions;
+using SolutionOrdersMobile.Application.Common.Interfaces;
+using SolutionOrdersMobile.Application.Common.Security;
 using SolutionOrdersMobile.Domain.Entities;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
 namespace SolutionOrdersMobile.Application.Features.Orders.Commands;
 
 public record CreateOrderItemRequest(int ProductId, int Quantity);
-public record CreateOrderCommand(string? Notes, int CustomerId, int ShippingAddressId, List<CreateOrderItemRequest> Items) : IRequest<int>;
+
+/// <summary>Zamówienie składa zalogowany klient; identyfikator klienta pochodzi z tokena, nie z treści żądania.</summary>
+public record CreateOrderCommand(string? Notes, int ShippingAddressId, List<CreateOrderItemRequest> Items) : IRequest<int>;
 
 public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
 {
     public CreateOrderCommandValidator()
     {
-        RuleFor(x => x.CustomerId).GreaterThan(0);
         RuleFor(x => x.ShippingAddressId).GreaterThan(0);
         RuleFor(x => x.Notes).MaximumLength(500).When(x => x.Notes != null);
         RuleFor(x => x.Items).NotEmpty();
@@ -28,10 +31,18 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
 public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int>
 {
     private readonly IUnitOfWork _uow;
-    public CreateOrderCommandHandler(IUnitOfWork uow) => _uow = uow;
+    private readonly ICurrentUserService _currentUser;
+
+    public CreateOrderCommandHandler(IUnitOfWork uow, ICurrentUserService currentUser)
+    {
+        _uow = uow;
+        _currentUser = currentUser;
+    }
 
     public async Task<int> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
+        var customerId = _currentUser.GetRequiredCustomerId();
+
         var address = await _uow.Addresses.GetByIdAsync(request.ShippingAddressId)
             ?? throw new NotFoundException(nameof(Address), request.ShippingAddressId);
 
@@ -52,7 +63,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, int
 
         // Reguły (adres klienta, aktywność, stan) pilnuje encja Order. Zmniejszony stan i nowe zamówienie
         // zapisują się w jednym SaveChanges, czyli w jednej transakcji, a xmin chroni przed wyścigiem.
-        var order = Order.Create(request.CustomerId, address, lines, request.Notes, DateTime.UtcNow);
+        var order = Order.Create(customerId, address, lines, request.Notes, DateTime.UtcNow);
 
         await _uow.Orders.AddAsync(order);
         await _uow.SaveChangesAsync(cancellationToken);

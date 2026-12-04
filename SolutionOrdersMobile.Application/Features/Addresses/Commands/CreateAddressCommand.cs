@@ -1,5 +1,7 @@
 using FluentValidation;
 using MediatR;
+using SolutionOrdersMobile.Application.Common.Interfaces;
+using SolutionOrdersMobile.Application.Common.Security;
 using SolutionOrdersMobile.Domain.Entities;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
@@ -22,10 +24,13 @@ public class CreateAddressCommandValidator : AbstractValidator<CreateAddressComm
 public class CreateAddressCommandHandler : IRequestHandler<CreateAddressCommand, int>
 {
     private readonly IUnitOfWork _uow;
-    public CreateAddressCommandHandler(IUnitOfWork uow) => _uow = uow;
+    private readonly ICurrentUserService _currentUser;
+    public CreateAddressCommandHandler(IUnitOfWork uow, ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
     public async Task<int> Handle(CreateAddressCommand request, CancellationToken cancellationToken)
     {
+        _currentUser.EnsureCanAccessCustomer(request.CustomerId);
+
         var address = new Address
         {
             Street = request.Street,

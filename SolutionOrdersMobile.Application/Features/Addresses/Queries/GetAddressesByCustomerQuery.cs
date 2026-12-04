@@ -1,6 +1,8 @@
 using AutoMapper;
 using MediatR;
 using SolutionOrdersMobile.Application.Features.Addresses.DTOs;
+using SolutionOrdersMobile.Application.Common.Interfaces;
+using SolutionOrdersMobile.Application.Common.Security;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
 namespace SolutionOrdersMobile.Application.Features.Addresses.Queries;
@@ -11,10 +13,12 @@ public class GetAddressesByCustomerQueryHandler : IRequestHandler<GetAddressesBy
 {
     private readonly IUnitOfWork _uow;
     private readonly IMapper _mapper;
-    public GetAddressesByCustomerQueryHandler(IUnitOfWork uow, IMapper mapper) { _uow = uow; _mapper = mapper; }
+    private readonly ICurrentUserService _currentUser;
+    public GetAddressesByCustomerQueryHandler(IUnitOfWork uow, IMapper mapper, ICurrentUserService currentUser) { _uow = uow; _mapper = mapper; _currentUser = currentUser; }
 
     public async Task<IEnumerable<AddressDto>> Handle(GetAddressesByCustomerQuery request, CancellationToken cancellationToken)
     {
+        _currentUser.EnsureCanAccessCustomer(request.CustomerId);
         var addresses = await _uow.Addresses.GetByCustomerAsync(request.CustomerId);
         return _mapper.Map<IEnumerable<AddressDto>>(addresses);
     }

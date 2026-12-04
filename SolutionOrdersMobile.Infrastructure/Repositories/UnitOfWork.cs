@@ -18,6 +18,7 @@ public class UnitOfWork : IUnitOfWork
     public IAddressRepository Addresses { get; }
     public IOrderRepository Orders { get; }
     public IReviewRepository Reviews { get; }
+    public IUserRepository Users { get; }
 
     public UnitOfWork(
         AppDbContext context,
@@ -28,7 +29,8 @@ public class UnitOfWork : IUnitOfWork
         ICustomerRepository customers,
         IAddressRepository addresses,
         IOrderRepository orders,
-        IReviewRepository reviews)
+        IReviewRepository reviews,
+        IUserRepository users)
     {
         _context = context;
         Brands = brands;
@@ -39,6 +41,7 @@ public class UnitOfWork : IUnitOfWork
         Addresses = addresses;
         Orders = orders;
         Reviews = reviews;
+        Users = users;
     }
 
     /// <summary>

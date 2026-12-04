@@ -20,7 +20,6 @@ public record CreateOrderItemDto(int ProductId, int Quantity);
 
 public record CreateOrderDto(
     string? Notes,
-    int CustomerId,
     int ShippingAddressId,
     List<CreateOrderItemDto> Items);
 

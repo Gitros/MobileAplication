@@ -1,6 +1,8 @@
 using FluentValidation;
 using MediatR;
 using SolutionOrdersMobile.Application.Common.Exceptions;
+using SolutionOrdersMobile.Application.Common.Interfaces;
+using SolutionOrdersMobile.Application.Common.Security;
 using SolutionOrdersMobile.Domain.Entities;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
@@ -22,12 +24,14 @@ public class UpdateAddressCommandValidator : AbstractValidator<UpdateAddressComm
 public class UpdateAddressCommandHandler : IRequestHandler<UpdateAddressCommand>
 {
     private readonly IUnitOfWork _uow;
-    public UpdateAddressCommandHandler(IUnitOfWork uow) => _uow = uow;
+    private readonly ICurrentUserService _currentUser;
+    public UpdateAddressCommandHandler(IUnitOfWork uow, ICurrentUserService currentUser) { _uow = uow; _currentUser = currentUser; }
 
     public async Task Handle(UpdateAddressCommand request, CancellationToken cancellationToken)
     {
         var address = await _uow.Addresses.GetByIdAsync(request.Id)
             ?? throw new NotFoundException(nameof(Address), request.Id);
+        _currentUser.EnsureCanAccessCustomer(address.CustomerId);
         address.Street = request.Street;
         address.City = request.City;
         address.PostalCode = request.PostalCode;

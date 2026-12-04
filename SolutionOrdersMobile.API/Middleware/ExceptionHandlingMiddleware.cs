@@ -32,6 +32,14 @@ public class ExceptionHandlingMiddleware
         {
             await WriteResponse(context, HttpStatusCode.NotFound, ex.Message);
         }
+        catch (AuthenticationFailedException ex)
+        {
+            await WriteResponse(context, HttpStatusCode.Unauthorized, ex.Message);
+        }
+        catch (ForbiddenAccessException ex)
+        {
+            await WriteResponse(context, HttpStatusCode.Forbidden, ex.Message);
+        }
         catch (ValidationException ex)
         {
             var errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage });

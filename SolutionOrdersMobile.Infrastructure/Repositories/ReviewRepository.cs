@@ -20,4 +20,7 @@ public class ReviewRepository : GenericRepository<Review>, IReviewRepository
             .Where(r => r.ProductId == productId)
             .Include(r => r.Customer)
             .ToListAsync();
+
+    public async Task<bool> ExistsAsync(int customerId, int productId, CancellationToken cancellationToken = default) =>
+        await _context.Reviews.AnyAsync(r => r.CustomerId == customerId && r.ProductId == productId, cancellationToken);
 }

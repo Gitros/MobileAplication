@@ -1,12 +1,44 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using SolutionOrdersMobile.Application.Common.Interfaces;
 using SolutionOrdersMobile.Domain.Entities;
+using SolutionOrdersMobile.Infrastructure.Identity;
 using SolutionOrdersMobile.Infrastructure.Persistence;
 
 namespace SolutionOrdersMobile.Infrastructure.Seeders;
 
 public static class DatabaseSeeder
 {
-    public static async Task SeedAsync(AppDbContext db)
+    public static async Task SeedAsync(AppDbContext db, IPasswordService passwords, AdminAccountOptions admin, ILogger logger)
+    {
+        await SeedCatalogAsync(db);
+        await SeedAdminAsync(db, passwords, admin, logger);
+    }
+
+    /// <summary>
+    /// Tworzy konto administratora z konfiguracji (user-secrets albo zmienne AdminAccount__Email i AdminAccount__Password).
+    /// Hasło nigdy nie trafia do repozytorium. Jeśli konto już istnieje, nic nie zmienia.
+    /// </summary>
+    private static async Task SeedAdminAsync(AppDbContext db, IPasswordService passwords, AdminAccountOptions admin, ILogger logger)
+    {
+        if (string.IsNullOrWhiteSpace(admin.Email) || string.IsNullOrWhiteSpace(admin.Password))
+        {
+            logger.LogWarning("AdminAccount:Email or AdminAccount:Password is not configured - the admin account was not created.");
+            return;
+        }
+
+        var email = User.NormalizeEmail(admin.Email);
+        if (await db.Users.AnyAsync(u => u.Email == email))
+            return;
+
+        var user = User.CreateAdmin(email, DateTime.UtcNow);
+        user.SetPasswordHash(passwords.Hash(user, admin.Password));
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        logger.LogInformation("Admin account {Email} created.", email);
+    }
+
+    private static async Task SeedCatalogAsync(AppDbContext db)
     {
         if (await db.Brands.AnyAsync()) return;
 

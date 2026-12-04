@@ -1,5 +1,7 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SolutionOrdersMobile.API.Authorization;
 using SolutionOrdersMobile.Application.Features.Addresses.Commands;
 using SolutionOrdersMobile.Application.Features.Addresses.DTOs;
 using SolutionOrdersMobile.Application.Features.Addresses.Queries;
@@ -7,12 +9,14 @@ using SolutionOrdersMobile.Application.Features.Addresses.Queries;
 namespace SolutionOrdersMobile.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class AddressesController : ControllerBase
 {
     private readonly IMediator _mediator;
     public AddressesController(IMediator mediator) => _mediator = mediator;
 
+    [Authorize(Roles = Roles.Admin)]
     [HttpGet]
     public async Task<IActionResult> GetAll() =>
         Ok(await _mediator.Send(new GetAllAddressesQuery()));

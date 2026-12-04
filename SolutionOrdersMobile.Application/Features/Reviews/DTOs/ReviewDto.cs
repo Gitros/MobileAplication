@@ -10,5 +10,5 @@ public record ReviewDto(
     int ProductId,
     string ProductName);
 
-public record CreateReviewDto(int Rating, string? Comment, int CustomerId, int ProductId);
+public record CreateReviewDto(int Rating, string? Comment, int ProductId);
 public record UpdateReviewDto(int Rating, string? Comment);
