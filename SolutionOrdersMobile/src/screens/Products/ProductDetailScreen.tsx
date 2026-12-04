@@ -9,6 +9,7 @@ import { StarRating } from '../../components/StarRating';
 import { confirmDelete } from '../../components/ConfirmDialog';
 import { ReviewFormScreen } from '../Reviews/ReviewFormScreen';
 import type { ProductsStackParamList } from '../../navigation/types';
+import { useCurrentUser } from '../../store/authStore';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<ProductsStackParamList, 'ProductDetail'>;
@@ -20,6 +21,10 @@ export function ProductDetailScreen({ navigation, route }: Props) {
   const deleteReview = useDeleteReview();
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [editReviewId, setEditReviewId] = useState<number | undefined>();
+  const user = useCurrentUser();
+  const isAdmin = user?.role === 'Admin';
+  const myCustomerId = user?.customerId ?? null;
+  const alreadyReviewed = !!reviews?.some(r => r.customerId === myCustomerId);
 
   if (isLoading) return <LoadingView />;
   if (isError || !product) return <ErrorView onRetry={refetch} />;
@@ -27,9 +32,11 @@ export function ProductDetailScreen({ navigation, route }: Props) {
   return (
     <>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('ProductForm', { id })}>
-          <Text style={styles.editText}>Edit Product</Text>
-        </TouchableOpacity>
+        {isAdmin && (
+          <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('ProductForm', { id })}>
+            <Text style={styles.editText}>Edit Product</Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.card}>
           <Text style={styles.productName}>{product.name}</Text>
@@ -73,9 +80,12 @@ export function ProductDetailScreen({ navigation, route }: Props) {
         <View style={styles.card}>
           <View style={styles.reviewsHeader}>
             <Text style={styles.sectionTitle}>Reviews ({reviews?.length ?? 0})</Text>
-            <TouchableOpacity onPress={() => { setEditReviewId(undefined); setShowReviewForm(true); }}>
-              <Text style={styles.link}>+ Add Review</Text>
-            </TouchableOpacity>
+            {/* Opinie dodaje klient, raz na produkt */}
+            {myCustomerId !== null && !alreadyReviewed && (
+              <TouchableOpacity onPress={() => { setEditReviewId(undefined); setShowReviewForm(true); }}>
+                <Text style={styles.link}>+ Add Review</Text>
+              </TouchableOpacity>
+            )}
           </View>
           {!reviews || reviews.length === 0
             ? <Text style={styles.empty}>No reviews yet</Text>
@@ -88,17 +98,22 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                 {r.comment && <Text style={styles.reviewComment}>{r.comment}</Text>}
                 <Text style={styles.reviewDate}>{new Date(r.createdAt).toLocaleDateString()}</Text>
                 <View style={styles.reviewActions}>
-                  <TouchableOpacity onPress={() => { setEditReviewId(r.id); setShowReviewForm(true); }}>
-                    <Text style={styles.editSmall}>Edit</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => confirmDelete('this review', () =>
-                    deleteReview.mutate(r.id, {
-                      onSuccess: () => { refetchReviews(); Toast.show({ type: 'success', text1: 'Review deleted' }); },
-                      onError: () => Toast.show({ type: 'error', text1: 'Delete failed' }),
-                    })
-                  )}>
-                    <Text style={styles.delSmall}>Delete</Text>
-                  </TouchableOpacity>
+                  {/* Edytuje tylko autor, usuwa autor albo administrator (tak jak w API) */}
+                  {r.customerId === myCustomerId && (
+                    <TouchableOpacity onPress={() => { setEditReviewId(r.id); setShowReviewForm(true); }}>
+                      <Text style={styles.editSmall}>Edit</Text>
+                    </TouchableOpacity>
+                  )}
+                  {(isAdmin || r.customerId === myCustomerId) && (
+                    <TouchableOpacity onPress={() => confirmDelete('this review', () =>
+                      deleteReview.mutate(r.id, {
+                        onSuccess: () => { refetchReviews(); Toast.show({ type: 'success', text1: 'Review deleted' }); },
+                        onError: () => Toast.show({ type: 'error', text1: 'Delete failed' }),
+                      })
+                    )}>
+                      <Text style={styles.delSmall}>Delete</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             ))

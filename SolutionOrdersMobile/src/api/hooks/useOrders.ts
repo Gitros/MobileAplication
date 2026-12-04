@@ -14,8 +14,11 @@ export const useCustomerOrders = (customerId: number) =>
 export const useCreateOrder = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: CreateOrderDto) => api.post<OrderDto>('/orders', dto).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+    mutationFn: (dto: CreateOrderDto) => api.post<{ id: number }>('/orders', dto).then(r => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] });
+      qc.invalidateQueries({ queryKey: ['products'] }); // zamówienie zmniejsza stan magazynowy
+    },
   });
 };
 
@@ -25,6 +28,17 @@ export const useUpdateOrderStatus = () => {
     mutationFn: ({ id, dto }: { id: number; dto: UpdateOrderStatusDto }) =>
       api.patch(`/orders/${id}/status`, dto),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  });
+};
+
+export const useCancelOrder = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.post(`/orders/${id}/cancel`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] });
+      qc.invalidateQueries({ queryKey: ['products'] }); // anulowanie zwraca towar na stan
+    },
   });
 };
 

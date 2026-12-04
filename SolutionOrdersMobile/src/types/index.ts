@@ -104,7 +104,27 @@ export interface UpdateAddressDto { street: string; city: string; postalCode: st
 export interface CreateProductDto { name: string; description?: string; price: number; stockQuantity: number; weightGrams?: number; imageUrl?: string; brandId: number; categoryId: number; tagIds: number[] }
 export interface UpdateProductDto { name: string; description?: string; price: number; stockQuantity: number; weightGrams?: number; imageUrl?: string; isActive: boolean; brandId: number; categoryId: number; tagIds: number[] }
 export interface CreateOrderItemDto { productId: number; quantity: number }
-export interface CreateOrderDto { notes?: string; customerId: number; shippingAddressId: number; items: CreateOrderItemDto[] }
+export interface CreateOrderDto { notes?: string; shippingAddressId: number; items: CreateOrderItemDto[] }
 export interface UpdateOrderStatusDto { status: OrderStatus }
-export interface CreateReviewDto { rating: number; comment?: string; customerId: number; productId: number }
+export interface CreateReviewDto { rating: number; comment?: string; productId: number }
 export interface UpdateReviewDto { rating: number; comment?: string }
+
+// Logowanie
+export type UserRole = 'Admin' | 'Customer';
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  role: UserRole;
+  customerId: number | null;
+  fullName: string | null;
+}
+
+export interface AuthResponse {
+  token: string;
+  expiresAt: string;
+  user: AuthUser;
+}
+
+export interface LoginDto { email: string; password: string }
+export interface RegisterDto { firstName: string; lastName: string; email: string; password: string; phone?: string }

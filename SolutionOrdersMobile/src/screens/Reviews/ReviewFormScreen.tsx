@@ -5,14 +5,13 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import { z } from 'zod';
 import Toast from 'react-native-toast-message';
 import { useReview, useCreateReview, useUpdateReview } from '../../api/hooks/useReviews';
-import { useCustomers } from '../../api/hooks/useCustomers';
 import { LoadingView } from '../../components/LoadingView';
 import { StarRating } from '../../components/StarRating';
+import { getApiErrorMessage } from '../../api/errors';
 
 const schema = z.object({
   rating: z.number().min(1).max(5),
   comment: z.string().optional(),
-  customerId: z.number().min(1, 'Customer required'),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -25,20 +24,18 @@ interface Props {
 export function ReviewFormScreen({ productId, reviewId, onClose }: Props) {
   const isEdit = !!reviewId;
   const { data, isLoading } = useReview(reviewId ?? 0);
-  const { data: customers } = useCustomers();
   const create = useCreateReview();
   const update = useUpdateReview();
 
-  const { control, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormData>({
+  const { control, handleSubmit, reset, watch, setValue } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { rating: 5, comment: '', customerId: 0 },
+    defaultValues: { rating: 5, comment: '' },
   });
 
   const rating = watch('rating');
-  const customerId = watch('customerId');
 
   useEffect(() => {
-    if (data) reset({ rating: data.rating, comment: data.comment ?? '', customerId: data.customerId });
+    if (data) reset({ rating: data.rating, comment: data.comment ?? '' });
   }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
@@ -50,9 +47,9 @@ export function ReviewFormScreen({ productId, reviewId, onClose }: Props) {
         onError: () => Toast.show({ type: 'error', text1: 'Update failed' }),
       });
     } else {
-      create.mutate({ rating: values.rating, comment: values.comment || undefined, customerId: values.customerId, productId }, {
+      create.mutate({ rating: values.rating, comment: values.comment || undefined, productId }, {
         onSuccess: () => { Toast.show({ type: 'success', text1: 'Review added' }); onClose(); },
-        onError: () => Toast.show({ type: 'error', text1: 'Create failed' }),
+        onError: (error) => Toast.show({ type: 'error', text1: 'Create failed', text2: getApiErrorMessage(error) }),
       });
     }
   };
@@ -68,26 +65,6 @@ export function ReviewFormScreen({ productId, reviewId, onClose }: Props) {
 
       <Text style={styles.label}>Rating *</Text>
       <StarRating value={rating} onChange={v => setValue('rating', v)} />
-
-      {!isEdit && (
-        <>
-          <Text style={styles.label}>Customer *</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.customerBar}>
-            {customers?.map(c => (
-              <TouchableOpacity
-                key={c.id}
-                style={[styles.customerChip, customerId === c.id && styles.customerChipActive]}
-                onPress={() => setValue('customerId', c.id)}
-              >
-                <Text style={[styles.customerText, customerId === c.id && styles.customerTextActive]}>
-                  {c.firstName} {c.lastName}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          {errors.customerId && <Text style={styles.error}>{errors.customerId.message}</Text>}
-        </>
-      )}
 
       <Text style={styles.label}>Comment</Text>
       <Controller control={control} name="comment" render={({ field: { value, onChange, onBlur } }) => (
@@ -110,12 +87,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 8, marginTop: 16 },
   input: { backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, fontSize: 16 },
   multiline: { height: 100, textAlignVertical: 'top' },
-  error: { color: '#FF3B30', fontSize: 12, marginTop: 2 },
-  customerBar: { maxHeight: 48 },
-  customerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#f0f0f0', marginRight: 8 },
-  customerChipActive: { backgroundColor: '#007AFF' },
-  customerText: { fontSize: 14, color: '#555' },
-  customerTextActive: { color: '#fff', fontWeight: '600' },
   submit: { backgroundColor: '#007AFF', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
   submitText: { color: '#fff', fontWeight: '700', fontSize: 16 },
 });

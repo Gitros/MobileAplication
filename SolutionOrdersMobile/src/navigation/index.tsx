@@ -1,7 +1,14 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Text } from 'react-native';
+
+import { LoadingView } from '../components/LoadingView';
+import { useAuthStore } from '../store/authStore';
+
+import { AccountScreen } from '../screens/Account/AccountScreen';
+import { LoginScreen } from '../screens/Auth/LoginScreen';
+import { RegisterScreen } from '../screens/Auth/RegisterScreen';
 
 import { AdminHomeScreen } from '../screens/Admin/AdminHomeScreen';
 import { BrandFormScreen } from '../screens/Admin/BrandFormScreen';
@@ -25,13 +32,42 @@ import { CreateOrderScreen } from '../screens/Orders/CreateOrderScreen';
 import { OrderDetailScreen } from '../screens/Orders/OrderDetailScreen';
 import { OrderListScreen } from '../screens/Orders/OrderListScreen';
 
-import type { AdminStackParamList, CustomersStackParamList, OrdersStackParamList, ProductsStackParamList, RootTabParamList } from './types';
+import type {
+  AccountStackParamList,
+  AdminStackParamList,
+  AuthStackParamList,
+  CustomersStackParamList,
+  OrdersStackParamList,
+  ProductsStackParamList,
+  RootTabParamList,
+} from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const AdminStack = createNativeStackNavigator<AdminStackParamList>();
 const ProductsStack = createNativeStackNavigator<ProductsStackParamList>();
 const CustomersStack = createNativeStackNavigator<CustomersStackParamList>();
 const OrdersStack = createNativeStackNavigator<OrdersStackParamList>();
+const AccountStack = createNativeStackNavigator<AccountStackParamList>();
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator>
+      <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} options={{ title: 'Create Account' }} />
+    </AuthStack.Navigator>
+  );
+}
+
+function AccountNavigator() {
+  return (
+    <AccountStack.Navigator>
+      <AccountStack.Screen name="AccountHome" component={AccountScreen} options={{ title: 'Account' }} />
+      <AccountStack.Screen name="AddressList" component={AddressListScreen} options={{ title: 'My Addresses' }} />
+      <AccountStack.Screen name="AddressForm" component={AddressFormScreen} options={({ route }) => ({ title: route.params?.id ? 'Edit Address' : 'New Address' })} />
+    </AccountStack.Navigator>
+  );
+}
 
 function AdminNavigator() {
   return (
@@ -84,9 +120,26 @@ const TAB_ICONS: Record<keyof RootTabParamList, string> = {
   Orders: '📦',
   Customers: '👤',
   Admin: '⚙️',
+  Account: '🙂',
 };
 
 export function RootNavigator() {
+  const status = useAuthStore(s => s.status);
+  const isAdmin = useAuthStore(s => s.user?.role === 'Admin');
+
+  // Przy starcie odczytujemy sesję z Keychain/Keystore.
+  useEffect(() => {
+    useAuthStore.getState().restore();
+  }, []);
+
+  if (status === 'restoring') {
+    return <LoadingView />;
+  }
+
+  if (status === 'signedOut') {
+    return <AuthNavigator />;
+  }
+
   return (
     <Tab.Navigator screenOptions={({ route }) => ({
       headerShown: false,
@@ -94,8 +147,10 @@ export function RootNavigator() {
     })}>
       <Tab.Screen name="Products" component={ProductsNavigator} />
       <Tab.Screen name="Orders" component={OrdersNavigator} />
-      <Tab.Screen name="Customers" component={CustomersNavigator} />
-      <Tab.Screen name="Admin" component={AdminNavigator} />
+      {/* Panel admina i lista klientów tylko dla administratora */}
+      {isAdmin && <Tab.Screen name="Customers" component={CustomersNavigator} />}
+      {isAdmin && <Tab.Screen name="Admin" component={AdminNavigator} />}
+      <Tab.Screen name="Account" component={AccountNavigator} />
     </Tab.Navigator>
   );
 }

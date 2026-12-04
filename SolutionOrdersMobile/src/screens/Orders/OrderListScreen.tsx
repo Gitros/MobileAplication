@@ -8,6 +8,8 @@ import { ErrorView } from '../../components/ErrorView';
 import { LoadingView } from '../../components/LoadingView';
 import { StatusBadge } from '../../components/StatusBadge';
 import type { OrdersStackParamList } from '../../navigation/types';
+import { getApiErrorMessage } from '../../api/errors';
+import { useIsAdmin } from '../../store/authStore';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<OrdersStackParamList, 'OrderList'>;
@@ -15,15 +17,19 @@ type Props = NativeStackScreenProps<OrdersStackParamList, 'OrderList'>;
 export function OrderListScreen({ navigation }: Props) {
   const { data, isLoading, isError, refetch } = useOrders();
   const deleteOrder = useDeleteOrder();
+  const isAdmin = useIsAdmin();
 
   if (isLoading) return <LoadingView />;
   if (isError) return <ErrorView onRetry={refetch} />;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate('CreateOrder')}>
-        <Text style={styles.addText}>+ New Order</Text>
-      </TouchableOpacity>
+      {/* Zamówienia składa klient; administrator nimi zarządza */}
+      {!isAdmin && (
+        <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate('CreateOrder')}>
+          <Text style={styles.addText}>+ New Order</Text>
+        </TouchableOpacity>
+      )}
       <FlatList
         data={data}
         keyExtractor={i => String(i.id)}
@@ -40,14 +46,17 @@ export function OrderListScreen({ navigation }: Props) {
             <View style={styles.right}>
               <StatusBadge status={item.status} />
               <Text style={styles.total}>{item.totalAmount.toFixed(2)} PLN</Text>
-              <TouchableOpacity onPress={() => confirmDelete(item.orderNumber, () =>
-                deleteOrder.mutate(item.id, {
-                  onSuccess: () => Toast.show({ type: 'success', text1: 'Order deleted' }),
-                  onError: () => Toast.show({ type: 'error', text1: 'Delete failed' }),
-                })
-              )}>
-                <Text style={styles.del}>Delete</Text>
-              </TouchableOpacity>
+              {/* API pozwala usunąć tylko anulowane zamówienie */}
+              {isAdmin && item.status === 'Cancelled' && (
+                <TouchableOpacity onPress={() => confirmDelete(item.orderNumber, () =>
+                  deleteOrder.mutate(item.id, {
+                    onSuccess: () => Toast.show({ type: 'success', text1: 'Order deleted' }),
+                    onError: (error) => Toast.show({ type: 'error', text1: 'Delete failed', text2: getApiErrorMessage(error) }),
+                  })
+                )}>
+                  <Text style={styles.del}>Delete</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </TouchableOpacity>
         )}

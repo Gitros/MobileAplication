@@ -8,6 +8,8 @@ import { EmptyView } from '../../components/EmptyView';
 import { ErrorView } from '../../components/ErrorView';
 import { LoadingView } from '../../components/LoadingView';
 import type { ProductsStackParamList } from '../../navigation/types';
+import { getApiErrorMessage } from '../../api/errors';
+import { useIsAdmin } from '../../store/authStore';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<ProductsStackParamList, 'ProductList'>;
@@ -19,6 +21,7 @@ export function ProductListScreen({ navigation }: Props) {
   const byCat = useProductsByCategory(selectedCategory ?? 0);
   const { data, isLoading, isError, refetch } = selectedCategory ? byCat : all;
   const deleteProduct = useDeleteProduct();
+  const isAdmin = useIsAdmin();
 
   if (isLoading) return <LoadingView />;
   if (isError) return <ErrorView onRetry={refetch} />;
@@ -36,9 +39,11 @@ export function ProductListScreen({ navigation }: Props) {
         ))}
       </ScrollView>
 
-      <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate('ProductForm', {})}>
-        <Text style={styles.addText}>+ Add Product</Text>
-      </TouchableOpacity>
+      {isAdmin && (
+        <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate('ProductForm', {})}>
+          <Text style={styles.addText}>+ Add Product</Text>
+        </TouchableOpacity>
+      )}
 
       <FlatList
         data={data}
@@ -57,19 +62,21 @@ export function ProductListScreen({ navigation }: Props) {
               <Text style={[styles.stock, item.stockQuantity === 0 && styles.outOfStock]}>
                 Stock: {item.stockQuantity}
               </Text>
-              <View style={styles.actions}>
-                <TouchableOpacity onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
-                  <Text style={styles.edit}>Edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => confirmDelete(item.name, () =>
-                  deleteProduct.mutate(item.id, {
-                    onSuccess: () => Toast.show({ type: 'success', text1: 'Product deleted' }),
-                    onError: () => Toast.show({ type: 'error', text1: 'Delete failed' }),
-                  })
-                )}>
-                  <Text style={styles.del}>Delete</Text>
-                </TouchableOpacity>
-              </View>
+              {isAdmin && (
+                <View style={styles.actions}>
+                  <TouchableOpacity onPress={() => navigation.navigate('ProductForm', { id: item.id })}>
+                    <Text style={styles.edit}>Edit</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => confirmDelete(item.name, () =>
+                    deleteProduct.mutate(item.id, {
+                      onSuccess: () => Toast.show({ type: 'success', text1: 'Product deleted' }),
+                      onError: (error) => Toast.show({ type: 'error', text1: 'Delete failed', text2: getApiErrorMessage(error) }),
+                    })
+                  )}>
+                    <Text style={styles.del}>Delete</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </TouchableOpacity>
         )}

@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useOrder, useUpdateOrderStatus } from '../../api/hooks/useOrders';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCancelOrder, useOrder, useUpdateOrderStatus } from '../../api/hooks/useOrders';
+import { useIsAdmin } from '../../store/authStore';
 import { ErrorView } from '../../components/ErrorView';
 import { LoadingView } from '../../components/LoadingView';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -16,10 +17,28 @@ export function OrderDetailScreen({ route }: Props) {
   const { id } = route.params;
   const { data: order, isLoading, isError, refetch } = useOrder(id);
   const updateStatus = useUpdateOrderStatus();
+  const cancelOrder = useCancelOrder();
+  const isAdmin = useIsAdmin();
   const [showStatusModal, setShowStatusModal] = useState(false);
 
   if (isLoading) return <LoadingView />;
   if (isError || !order) return <ErrorView onRetry={refetch} />;
+
+  // Klient może anulować własne zamówienie przed wysyłką; towar wraca na stan.
+  const canCustomerCancel = !isAdmin && order.allowedStatusTransitions.includes('Cancelled');
+
+  const confirmCancel = () =>
+    Alert.alert('Cancel order', `Cancel order ${order.orderNumber}?`, [
+      { text: 'Keep order', style: 'cancel' },
+      {
+        text: 'Cancel order',
+        style: 'destructive',
+        onPress: () => cancelOrder.mutate(id, {
+          onSuccess: () => { refetch(); Toast.show({ type: 'success', text1: 'Order cancelled' }); },
+          onError: (error) => Toast.show({ type: 'error', text1: 'Cancel failed', text2: getApiErrorMessage(error) }),
+        }),
+      },
+    ]);
 
   const changeStatus = (status: OrderStatus) => {
     updateStatus.mutate({ id, dto: { status } }, {
@@ -39,9 +58,14 @@ export function OrderDetailScreen({ route }: Props) {
             </View>
             <StatusBadge status={order.status} />
           </View>
-          {order.allowedStatusTransitions.length > 0 && (
+          {isAdmin && order.allowedStatusTransitions.length > 0 && (
             <TouchableOpacity style={styles.statusBtn} onPress={() => setShowStatusModal(true)}>
               <Text style={styles.statusBtnText}>Change Status</Text>
+            </TouchableOpacity>
+          )}
+          {canCustomerCancel && (
+            <TouchableOpacity style={styles.statusBtn} onPress={confirmCancel} disabled={cancelOrder.isPending}>
+              <Text style={styles.cancelOrderText}>Cancel Order</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -103,6 +127,7 @@ const styles = StyleSheet.create({
   date: { fontSize: 13, color: '#999', marginTop: 2 },
   statusBtn: { marginTop: 12, backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8, alignItems: 'center' },
   statusBtnText: { fontWeight: '600', color: '#333' },
+  cancelOrderText: { fontWeight: '700', color: '#FF3B30' },
   sectionTitle: { fontSize: 17, fontWeight: '700', marginBottom: 12 },
   label: { fontSize: 12, color: '#999', marginTop: 8 },
   value: { fontSize: 14, color: '#1c1c1e' },

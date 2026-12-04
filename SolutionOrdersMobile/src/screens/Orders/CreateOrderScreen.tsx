@@ -1,30 +1,31 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useCustomers } from '../../api/hooks/useCustomers';
 import { useCustomerAddresses } from '../../api/hooks/useAddresses';
 import { useProducts } from '../../api/hooks/useProducts';
 import { useCreateOrder } from '../../api/hooks/useOrders';
 import { useCartStore } from '../../store/cartStore';
+import { useCurrentUser } from '../../store/authStore';
 import { LoadingView } from '../../components/LoadingView';
 import type { OrdersStackParamList } from '../../navigation/types';
-import type { CustomerDto, AddressDto } from '../../types';
+import type { AddressDto } from '../../types';
 import { getApiErrorMessage } from '../../api/errors';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<OrdersStackParamList, 'CreateOrder'>;
 
-type Step = 'customer' | 'address' | 'products' | 'confirm';
+type Step = 'address' | 'products' | 'confirm';
 
 export function CreateOrderScreen({ navigation }: Props) {
-  const [step, setStep] = useState<Step>('customer');
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerDto | null>(null);
+  const user = useCurrentUser();
+  const [step, setStep] = useState<Step>('address');
   const [selectedAddress, setSelectedAddress] = useState<AddressDto | null>(null);
   const [notes, setNotes] = useState('');
 
-  const { data: customers, isLoading: loadingCustomers } = useCustomers();
-  const { data: addresses, isLoading: loadingAddresses } = useCustomerAddresses(selectedCustomer?.id ?? 0);
-  const { data: products, isLoading: loadingProducts } = useProducts();
+  // Zamówienie zawsze dotyczy zalogowanego klienta (API bierze klienta z tokena).
+  const { data: addresses, isLoading: loadingAddresses } = useCustomerAddresses(user?.customerId ?? 0);
+  const { data: allProducts, isLoading: loadingProducts } = useProducts();
+  const products = allProducts?.filter(p => p.isActive);
   const createOrder = useCreateOrder();
   const { items, addItem, removeItem, updateQuantity, clear } = useCartStore();
 
@@ -36,24 +37,24 @@ export function CreateOrderScreen({ navigation }: Props) {
   }, 0);
 
   const submit = () => {
-    if (!selectedCustomer || !selectedAddress || items.length === 0) return;
+    if (!selectedAddress || items.length === 0) return;
     createOrder.mutate({
-      customerId: selectedCustomer.id,
       shippingAddressId: selectedAddress.id,
       notes: notes || undefined,
       items,
     }, {
-      onSuccess: (order) => {
+      onSuccess: ({ id }) => {
         clear();
-        Toast.show({ type: 'success', text1: `Order ${order.orderNumber} created!` });
-        navigation.replace('OrderDetail', { id: order.id });
+        Toast.show({ type: 'success', text1: 'Order placed!' });
+        navigation.replace('OrderDetail', { id });
       },
+      // Np. brak towaru (409) albo zmiana stanu w międzyczasie: pokazujemy komunikat z API.
       onError: (error) => Toast.show({ type: 'error', text1: 'Failed to create order', text2: getApiErrorMessage(error) }),
     });
   };
 
-  const stepLabels: Record<Step, string> = { customer: '1. Customer', address: '2. Address', products: '3. Products', confirm: '4. Confirm' };
-  const steps: Step[] = ['customer', 'address', 'products', 'confirm'];
+  const stepLabels: Record<Step, string> = { address: '1. Address', products: '2. Products', confirm: '3. Confirm' };
+  const steps: Step[] = ['address', 'products', 'confirm'];
 
   return (
     <View style={styles.container}>
@@ -65,25 +66,6 @@ export function CreateOrderScreen({ navigation }: Props) {
           </View>
         ))}
       </View>
-
-      {/* Step: Customer */}
-      {step === 'customer' && (
-        loadingCustomers ? <LoadingView /> :
-        <FlatList
-          data={customers}
-          keyExtractor={c => String(c.id)}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.selectRow, selectedCustomer?.id === item.id && styles.selectRowActive]}
-              onPress={() => { setSelectedCustomer(item); setSelectedAddress(null); setStep('address'); }}
-            >
-              <Text style={styles.selectName}>{item.firstName} {item.lastName}</Text>
-              <Text style={styles.selectSub}>{item.email}</Text>
-            </TouchableOpacity>
-          )}
-          ListHeaderComponent={<Text style={styles.stepTitle}>Select Customer</Text>}
-        />
-      )}
 
       {/* Step: Address */}
       {step === 'address' && (
@@ -101,15 +83,8 @@ export function CreateOrderScreen({ navigation }: Props) {
               {item.isDefault && <Text style={styles.defaultTag}>Default</Text>}
             </TouchableOpacity>
           )}
-          ListHeaderComponent={
-            <View>
-              <Text style={styles.stepTitle}>Select Shipping Address</Text>
-              <TouchableOpacity onPress={() => setStep('customer')} style={styles.backBtn}>
-                <Text style={styles.backText}>← Back</Text>
-              </TouchableOpacity>
-            </View>
-          }
-          ListEmptyComponent={<Text style={styles.emptyText}>No addresses for this customer. Add one first.</Text>}
+          ListHeaderComponent={<Text style={styles.stepTitle}>Select Shipping Address</Text>}
+          ListEmptyComponent={<Text style={styles.emptyText}>You have no addresses yet. Add one in Account → My addresses.</Text>}
         />
       )}
 
@@ -130,18 +105,26 @@ export function CreateOrderScreen({ navigation }: Props) {
             }
             renderItem={({ item }) => {
               const qty = getQty(item.id);
+              const canAddMore = qty < item.stockQuantity;
               return (
                 <View style={styles.productRow}>
                   <View style={styles.productInfo}>
                     <Text style={styles.productName}>{item.name}</Text>
                     <Text style={styles.productPrice}>{item.price.toFixed(2)} PLN</Text>
+                    <Text style={[styles.productStock, item.stockQuantity === 0 && styles.outOfStock]}>
+                      {item.stockQuantity === 0 ? 'Out of stock' : `In stock: ${item.stockQuantity}`}
+                    </Text>
                   </View>
                   <View style={styles.qtyControl}>
                     <TouchableOpacity style={styles.qtyBtn} onPress={() => qty > 0 ? (qty === 1 ? removeItem(item.id) : updateQuantity(item.id, qty - 1)) : null}>
                       <Text style={styles.qtyBtnText}>−</Text>
                     </TouchableOpacity>
                     <Text style={styles.qty}>{qty}</Text>
-                    <TouchableOpacity style={styles.qtyBtn} onPress={() => qty === 0 ? addItem(item.id, 1) : updateQuantity(item.id, qty + 1)}>
+                    <TouchableOpacity
+                      style={[styles.qtyBtn, !canAddMore && styles.qtyBtnDisabled]}
+                      disabled={!canAddMore}
+                      onPress={() => qty === 0 ? addItem(item.id, 1) : updateQuantity(item.id, qty + 1)}
+                    >
                       <Text style={styles.qtyBtnText}>+</Text>
                     </TouchableOpacity>
                   </View>
@@ -167,7 +150,7 @@ export function CreateOrderScreen({ navigation }: Props) {
 
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>Customer</Text>
-            <Text style={styles.summaryValue}>{selectedCustomer?.firstName} {selectedCustomer?.lastName}</Text>
+            <Text style={styles.summaryValue}>{user?.fullName}</Text>
             <Text style={styles.summaryLabel}>Shipping</Text>
             <Text style={styles.summaryValue}>{selectedAddress?.street}, {selectedAddress?.city}</Text>
           </View>
@@ -222,6 +205,9 @@ const styles = StyleSheet.create({
   productInfo: { flex: 1 },
   productName: { fontSize: 15, fontWeight: '600' },
   productPrice: { fontSize: 13, color: '#007AFF', marginTop: 2 },
+  productStock: { fontSize: 12, color: '#666', marginTop: 2 },
+  outOfStock: { color: '#FF3B30', fontWeight: '600' },
+  qtyBtnDisabled: { backgroundColor: '#c7c7cc' },
   qtyControl: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   qtyBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' },
   qtyBtnText: { color: '#fff', fontSize: 18, fontWeight: '700', lineHeight: 20 },

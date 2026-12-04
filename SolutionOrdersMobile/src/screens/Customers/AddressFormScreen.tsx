@@ -7,9 +7,9 @@ import { z } from 'zod';
 import Toast from 'react-native-toast-message';
 import { useAddress, useCreateAddress, useUpdateAddress } from '../../api/hooks/useAddresses';
 import { LoadingView } from '../../components/LoadingView';
-import type { CustomersStackParamList } from '../../navigation/types';
+import type { AddressRoutesParamList } from '../../navigation/types';
 
-type Props = NativeStackScreenProps<CustomersStackParamList, 'AddressForm'>;
+type Props = NativeStackScreenProps<AddressRoutesParamList, 'AddressForm'>;
 
 const schema = z.object({
   street: z.string().min(1, 'Street required'),

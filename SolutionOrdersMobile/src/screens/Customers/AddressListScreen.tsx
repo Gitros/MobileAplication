@@ -6,10 +6,10 @@ import { confirmDelete } from '../../components/ConfirmDialog';
 import { EmptyView } from '../../components/EmptyView';
 import { ErrorView } from '../../components/ErrorView';
 import { LoadingView } from '../../components/LoadingView';
-import type { CustomersStackParamList } from '../../navigation/types';
+import type { AddressRoutesParamList } from '../../navigation/types';
 import Toast from 'react-native-toast-message';
 
-type Props = NativeStackScreenProps<CustomersStackParamList, 'AddressList'>;
+type Props = NativeStackScreenProps<AddressRoutesParamList, 'AddressList'>;
 
 export function AddressListScreen({ navigation, route }: Props) {
   const { customerId } = route.params;
