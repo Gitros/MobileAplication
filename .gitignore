@@ -35,8 +35,7 @@ nuget.config
 # ============================================================
 # ASP.NET / EF Core
 # ============================================================
-# Keep migrations but ignore designer files
-**/Migrations/*Designer.cs
+# Migracje razem z plikami .Designer.cs (zawierają atrybuty [Migration] wymagane przez EF)
 
 # ============================================================
 # Docker / environment secrets
