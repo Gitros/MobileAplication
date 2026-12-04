@@ -1,6 +1,8 @@
 using MediatR;
 using SolutionOrdersMobile.Application.Common.Exceptions;
 using SolutionOrdersMobile.Domain.Entities;
+using SolutionOrdersMobile.Domain.Enums;
+using SolutionOrdersMobile.Domain.Exceptions;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
 namespace SolutionOrdersMobile.Application.Features.Orders.Commands;
@@ -16,6 +18,11 @@ public class DeleteOrderCommandHandler : IRequestHandler<DeleteOrderCommand>
     {
         var order = await _uow.Orders.GetByIdAsync(request.Id)
             ?? throw new NotFoundException(nameof(Order), request.Id);
+
+        // Usunięcie aktywnego zamówienia "zgubiłoby" zarezerwowany towar, więc najpierw trzeba je anulować.
+        if (order.Status != OrderStatus.Cancelled)
+            throw new DomainConflictException("Only cancelled orders can be deleted. Cancel the order first.");
+
         _uow.Orders.Remove(order);
         await _uow.SaveChangesAsync(cancellationToken);
     }

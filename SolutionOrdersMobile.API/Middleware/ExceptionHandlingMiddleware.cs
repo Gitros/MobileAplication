@@ -2,11 +2,17 @@ using System.Net;
 using System.Text.Json;
 using FluentValidation;
 using SolutionOrdersMobile.Application.Common.Exceptions;
+using SolutionOrdersMobile.Domain.Exceptions;
 
 namespace SolutionOrdersMobile.API.Middleware;
 
 public class ExceptionHandlingMiddleware
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
@@ -31,6 +37,20 @@ public class ExceptionHandlingMiddleware
             var errors = ex.Errors.Select(e => new { e.PropertyName, e.ErrorMessage });
             await WriteResponse(context, HttpStatusCode.BadRequest, "Validation failed.", errors);
         }
+        catch (DomainConflictException ex)
+        {
+            // Operacja niedozwolona w bieżącym stanie: brak towaru, niedozwolone przejście statusu itp.
+            await WriteResponse(context, HttpStatusCode.Conflict, ex.Message);
+        }
+        catch (DomainException ex)
+        {
+            await WriteResponse(context, HttpStatusCode.BadRequest, ex.Message);
+        }
+        catch (ConcurrencyConflictException ex)
+        {
+            _logger.LogWarning(ex, "Concurrency conflict");
+            await WriteResponse(context, HttpStatusCode.Conflict, ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception");
@@ -42,7 +62,7 @@ public class ExceptionHandlingMiddleware
     {
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)statusCode;
-        var body = JsonSerializer.Serialize(new { message, errors });
+        var body = JsonSerializer.Serialize(new { message, errors }, JsonOptions);
         await context.Response.WriteAsync(body);
     }
 }

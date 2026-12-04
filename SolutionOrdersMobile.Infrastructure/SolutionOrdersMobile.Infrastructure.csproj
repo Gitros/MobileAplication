@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SolutionOrdersMobile.Domain\SolutionOrdersMobile.Domain.csproj" />
+    <ProjectReference Include="..\SolutionOrdersMobile.Application\SolutionOrdersMobile.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

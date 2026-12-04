@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SolutionOrdersMobile.Application.Common.Exceptions;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 using SolutionOrdersMobile.Infrastructure.Persistence;
 
@@ -38,8 +41,28 @@ public class UnitOfWork : IUnitOfWork
         Reviews = reviews;
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
-        await _context.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Zapisuje wszystkie zmiany w jednej transakcji. Konflikty współbieżności (xmin) i naruszenie
+    /// ograniczenia stanu magazynowego zamienia na <see cref="ConcurrencyConflictException"/>.
+    /// </summary>
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The data was modified by another request (e.g. product stock changed). Please refresh and try again.", ex);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.CheckViolation } pg
+                                           && pg.ConstraintName == "CK_Products_StockQuantity_NonNegative")
+        {
+            throw new ConcurrencyConflictException(
+                "Product stock changed in the meantime and is no longer sufficient. Please refresh and try again.", ex);
+        }
+    }
 
     public void Dispose() => _context.Dispose();
 }
