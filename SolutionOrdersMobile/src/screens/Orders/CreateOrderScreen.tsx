@@ -8,7 +8,8 @@ import { useCreateOrder } from '../../api/hooks/useOrders';
 import { useCartStore } from '../../store/cartStore';
 import { LoadingView } from '../../components/LoadingView';
 import type { OrdersStackParamList } from '../../navigation/types';
-import type { CustomerDto, AddressDto, ProductDto } from '../../types';
+import type { CustomerDto, AddressDto } from '../../types';
+import { getApiErrorMessage } from '../../api/errors';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<OrdersStackParamList, 'CreateOrder'>;
@@ -47,7 +48,7 @@ export function CreateOrderScreen({ navigation }: Props) {
         Toast.show({ type: 'success', text1: `Order ${order.orderNumber} created!` });
         navigation.replace('OrderDetail', { id: order.id });
       },
-      onError: () => Toast.show({ type: 'error', text1: 'Failed to create order' }),
+      onError: (error) => Toast.show({ type: 'error', text1: 'Failed to create order', text2: getApiErrorMessage(error) }),
     });
   };
 

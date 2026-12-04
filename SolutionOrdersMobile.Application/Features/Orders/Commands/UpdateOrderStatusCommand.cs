@@ -3,7 +3,6 @@ using MediatR;
 using SolutionOrdersMobile.Application.Common.Exceptions;
 using SolutionOrdersMobile.Domain.Entities;
 using SolutionOrdersMobile.Domain.Enums;
-using SolutionOrdersMobile.Domain.Exceptions;
 using SolutionOrdersMobile.Domain.Interfaces.Repositories;
 
 namespace SolutionOrdersMobile.Application.Features.Orders.Commands;
@@ -31,17 +30,8 @@ public class UpdateOrderStatusCommandHandler : IRequestHandler<UpdateOrderStatus
             ?? throw new NotFoundException(nameof(Order), request.Id);
         var newStatus = Enum.Parse<OrderStatus>(request.Status, true);
 
-        if (order.Status == OrderStatus.Cancelled && newStatus != OrderStatus.Cancelled)
-            throw new DomainConflictException("A cancelled order cannot be reopened.");
-
-        if (newStatus == OrderStatus.Cancelled && order.Status != OrderStatus.Cancelled)
-        {
-            // Anulowanie zwraca towar na stan.
-            foreach (var item in order.OrderItems)
-                item.Product.IncreaseStock(item.Quantity);
-        }
-
-        order.Status = newStatus;
+        // Encja pilnuje dozwolonych przejść; anulowanie zwraca towar na stan.
+        order.ChangeStatus(newStatus);
         await _uow.SaveChangesAsync(cancellationToken);
     }
 }

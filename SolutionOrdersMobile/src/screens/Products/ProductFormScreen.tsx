@@ -69,9 +69,9 @@ export function ProductFormScreen({ navigation, route }: Props) {
       });
       setSelectedTagIds(tagIds);
     }
-  }, [data]);
+  }, [data, reset]);
 
-  useEffect(() => { setValue('tagIds', selectedTagIds); }, [selectedTagIds]);
+  useEffect(() => { setValue('tagIds', selectedTagIds); }, [selectedTagIds, setValue]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

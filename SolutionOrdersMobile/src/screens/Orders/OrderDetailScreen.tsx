@@ -1,17 +1,16 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, FlatList } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useOrder, useUpdateOrderStatus } from '../../api/hooks/useOrders';
 import { ErrorView } from '../../components/ErrorView';
 import { LoadingView } from '../../components/LoadingView';
 import { StatusBadge } from '../../components/StatusBadge';
 import type { OrdersStackParamList } from '../../navigation/types';
 import type { OrderStatus } from '../../types';
+import { getApiErrorMessage } from '../../api/errors';
 import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<OrdersStackParamList, 'OrderDetail'>;
-
-const STATUSES: OrderStatus[] = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
 
 export function OrderDetailScreen({ route }: Props) {
   const { id } = route.params;
@@ -25,7 +24,7 @@ export function OrderDetailScreen({ route }: Props) {
   const changeStatus = (status: OrderStatus) => {
     updateStatus.mutate({ id, dto: { status } }, {
       onSuccess: () => { refetch(); Toast.show({ type: 'success', text1: `Status updated to ${status}` }); setShowStatusModal(false); },
-      onError: () => Toast.show({ type: 'error', text1: 'Update failed' }),
+      onError: (error) => Toast.show({ type: 'error', text1: 'Update failed', text2: getApiErrorMessage(error) }),
     });
   };
 
@@ -40,9 +39,11 @@ export function OrderDetailScreen({ route }: Props) {
             </View>
             <StatusBadge status={order.status} />
           </View>
-          <TouchableOpacity style={styles.statusBtn} onPress={() => setShowStatusModal(true)}>
-            <Text style={styles.statusBtnText}>Change Status</Text>
-          </TouchableOpacity>
+          {order.allowedStatusTransitions.length > 0 && (
+            <TouchableOpacity style={styles.statusBtn} onPress={() => setShowStatusModal(true)}>
+              <Text style={styles.statusBtnText}>Change Status</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.card}>
@@ -78,8 +79,8 @@ export function OrderDetailScreen({ route }: Props) {
         <View style={styles.modalOverlay}>
           <View style={styles.statusSheet}>
             <Text style={styles.sheetTitle}>Update Status</Text>
-            {STATUSES.map(s => (
-              <TouchableOpacity key={s} style={[styles.statusOption, order.status === s && styles.statusOptionActive]} onPress={() => changeStatus(s)}>
+            {order.allowedStatusTransitions.map(s => (
+              <TouchableOpacity key={s} style={styles.statusOption} onPress={() => changeStatus(s)}>
                 <StatusBadge status={s} />
               </TouchableOpacity>
             ))}
@@ -117,7 +118,6 @@ const styles = StyleSheet.create({
   statusSheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20 },
   sheetTitle: { fontSize: 18, fontWeight: '700', marginBottom: 16, textAlign: 'center' },
   statusOption: { padding: 12, borderRadius: 8, marginBottom: 8, alignItems: 'flex-start' },
-  statusOptionActive: { backgroundColor: '#f0f0f0' },
   cancelBtn: { marginTop: 8, padding: 12, alignItems: 'center' },
   cancelText: { color: '#FF3B30', fontWeight: '600', fontSize: 16 },
 });

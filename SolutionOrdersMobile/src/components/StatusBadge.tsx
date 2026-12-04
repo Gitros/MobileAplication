@@ -4,7 +4,7 @@ import type { OrderStatus } from '../types';
 
 const COLOR_MAP: Record<OrderStatus, string> = {
   Pending: '#FF9500',
-  Processing: '#007AFF',
+  Paid: '#007AFF',
   Shipped: '#5856D6',
   Delivered: '#34C759',
   Cancelled: '#FF3B30',

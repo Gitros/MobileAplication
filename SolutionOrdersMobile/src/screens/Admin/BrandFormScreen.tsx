@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity } from 'react-native';
 import { z } from 'zod';
 import Toast from 'react-native-toast-message';
 import { useBrand, useCreateBrand, useUpdateBrand } from '../../api/hooks/useBrands';
@@ -33,7 +33,7 @@ export function BrandFormScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (data) reset({ name: data.name, description: data.description ?? '', logoUrl: data.logoUrl ?? '' });
-  }, [data]);
+  }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

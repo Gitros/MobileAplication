@@ -1,4 +1,4 @@
-export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+export type OrderStatus = 'Pending' | 'Paid' | 'Shipped' | 'Delivered' | 'Cancelled';
 
 export interface BrandDto {
   id: number;
@@ -76,6 +76,7 @@ export interface OrderDto {
   shippingAddressId: number;
   shippingAddress: string;
   items: OrderItemDto[];
+  allowedStatusTransitions: OrderStatus[];
 }
 
 export interface ReviewDto {

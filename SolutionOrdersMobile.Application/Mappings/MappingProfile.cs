@@ -34,7 +34,8 @@ public class MappingProfile : Profile
             .ForCtorParam("Status", o => o.MapFrom(s => s.Status.ToString()))
             .ForCtorParam("CustomerName", o => o.MapFrom(s => s.Customer.FirstName + " " + s.Customer.LastName))
             .ForCtorParam("ShippingAddress", o => o.MapFrom(s => s.ShippingAddress.Street + ", " + s.ShippingAddress.City))
-            .ForCtorParam("Items", o => o.MapFrom(s => s.OrderItems));
+            .ForCtorParam("Items", o => o.MapFrom(s => s.OrderItems))
+            .ForCtorParam("AllowedStatusTransitions", o => o.MapFrom(s => s.GetAllowedTransitions().Select(t => t.ToString()).ToList()));
 
         CreateMap<Review, ReviewDto>()
             .ForCtorParam("CustomerName", o => o.MapFrom(s => s.Customer.FirstName + " " + s.Customer.LastName))

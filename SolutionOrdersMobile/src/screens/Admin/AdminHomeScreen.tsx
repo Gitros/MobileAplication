@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { AdminStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminHome'>;

@@ -34,7 +34,7 @@ export function AddressFormScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (data) reset({ street: data.street, city: data.city, postalCode: data.postalCode, country: data.country, isDefault: data.isDefault });
-  }, [data]);
+  }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

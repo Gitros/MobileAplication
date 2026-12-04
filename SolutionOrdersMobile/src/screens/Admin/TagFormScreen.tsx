@@ -26,7 +26,7 @@ export function TagFormScreen({ navigation, route }: Props) {
     defaultValues: { name: '' },
   });
 
-  useEffect(() => { if (data) reset({ name: data.name }); }, [data]);
+  useEffect(() => { if (data) reset({ name: data.name }); }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

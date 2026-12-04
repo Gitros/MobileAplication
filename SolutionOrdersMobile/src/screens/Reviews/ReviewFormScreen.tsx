@@ -39,7 +39,7 @@ export function ReviewFormScreen({ productId, reviewId, onClose }: Props) {
 
   useEffect(() => {
     if (data) reset({ rating: data.rating, comment: data.comment ?? '', customerId: data.customerId });
-  }, [data]);
+  }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

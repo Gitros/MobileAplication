@@ -33,7 +33,7 @@ export function CustomerFormScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (data) reset({ firstName: data.firstName, lastName: data.lastName, email: data.email, phone: data.phone ?? '' });
-  }, [data]);
+  }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

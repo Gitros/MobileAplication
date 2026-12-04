@@ -13,7 +13,8 @@ public record OrderDto(
     string CustomerName,
     int ShippingAddressId,
     string ShippingAddress,
-    List<OrderItemDto> Items);
+    List<OrderItemDto> Items,
+    List<string> AllowedStatusTransitions);
 
 public record CreateOrderItemDto(int ProductId, int Quantity);
 

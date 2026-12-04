@@ -32,7 +32,7 @@ export function CategoryFormScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (data) reset({ name: data.name, description: data.description ?? '', iconUrl: data.iconUrl ?? '' });
-  }, [data]);
+  }, [data, reset]);
 
   if (isEdit && isLoading) return <LoadingView />;
 

@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useDeleteBrand, useBrands } from '../../api/hooks/useBrands';
 import { confirmDelete } from '../../components/ConfirmDialog';
 import { EmptyView } from '../../components/EmptyView';
