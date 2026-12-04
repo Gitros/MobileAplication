@@ -100,3 +100,6 @@ logs/
 *.temp
 # Docker env
 .env
+
+# Claude Code (ustawienia lokalne)
+.claude/
